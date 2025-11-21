@@ -1,665 +1,657 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Moon, 
-  Sun, 
-  Globe, 
-  Cpu, 
-  Activity, 
-  Database, 
-  CalendarClock, 
-  BrainCircuit, 
-  Box, 
-  MonitorPlay, 
-  ChevronRight, 
-  Zap, 
-  CheckCircle2,
-  RefreshCw,
-  BarChart3
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧製造系統導入導航器</title>
+    <!-- 載入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style id="theme-style">
+        /* --- 基礎變數與科技風格 CSS --- */
+        :root {
+            /* Light Theme Defaults */
+            --bg-color: #f7f7f7;
+            --text-color: #1f2937;
+            --card-bg: #ffffff;
+            --accent-glow: 0 0 5px rgba(37, 99, 235, 0.5); /* Blue */
+            --border-color: #e5e7eb;
+            --qa-bg: #f9fafb;
+        }
+        /* 當 HTML 根元素有 .dark 類別時，覆寫變數 */
+        .dark {
+            /* Dark Theme (Cyber Style) */
+            --bg-color: #0d0c24; /* Deep Indigo */
+            --text-color: #E0E7FF; /* Light Blue/White */
+            --card-bg: #1a173d; /* Dark Card */
+            --accent-glow: 0 0 10px rgba(0, 255, 255, 0.6), 0 0 20px rgba(0, 255, 255, 0.2); /* Neon Cyan */
+            --border-color: #2c255e;
+            --qa-bg: #211e4f;
+        }
 
-// --- 1. Localization Dictionary ---
-const TRANSLATIONS = {
-  'zh-TW': {
-    title: '智慧製造架構診斷模擬器',
-    subtitle: '從技術層次到商業模式的數位轉型導航',
-    startBtn: '開始診斷',
-    restartBtn: '重新測試',
-    calculating: '系統運算中...',
-    analyzing: '分析技術特徵...',
-    theme: { dark: '深色', light: '淺色' },
-    resultTitle: '診斷結果報告',
-    yourType: '您的工廠類型傾向為：',
-    types: {
-      mold: '模具加工廠 (高變異/單件流)',
-      part: '零件加工廠 (高重複/批量流)'
-    },
-    pricingHeader: '推薦收費模式策略',
-    levels: ['IoT 感測', 'CPS 控制', 'MES 執行', 'APS 排程', 'AI/ML 優化', '數位雙生', '智慧工廠'],
-    questions: [
-      {
-        id: 1,
-        category: '1. IoT (感測與連線)',
-        q: '您的設備連線與數據蒐集的主要特徵為何？',
-        options: [
-          { text: '連線 EDM/CNC，蒐集工序進度與機況。資料變異高、工序差異大。', type: 'mold' },
-          { text: '連線車銑床/量測，蒐集 Cycle Time 與良率。資料規律性高。', type: 'part' }
-        ]
-      },
-      {
-        id: 2,
-        category: '2. CPS (閉迴路控制)',
-        q: '您對機台控制的首要優化目標是什麼？',
-        options: [
-          { text: '精度優先：自動刀補、熱變形補償，目標是避免 NG。', type: 'mold' },
-          { text: '速度優先：自動換刀、參數調優，目標是快速換線與穩定性。', type: 'part' }
-        ]
-      },
-      {
-        id: 3,
-        category: '3. MES/MOM (製造執行)',
-        q: '您的生產管理流程偏向哪種模式？',
-        options: [
-          { text: 'Project-based：關注模仁拆帳、多工序流程管理、WIP 追蹤。', type: 'mold' },
-          { text: 'Batch-based：關注大批次工單、OEE 分析、Cycle Time 監控。', type: 'part' }
-        ]
-      },
-      {
-        id: 4,
-        category: '4. APS (高階排程)',
-        q: '您導入自動排程的主要痛點為何？',
-        options: [
-          { text: '工序路徑複雜、插單頻繁，需要處理多變更與瓶頸預測。', type: 'mold' },
-          { text: '批量固定、節拍穩定，需要最適化產能負載與多機平衡。', type: 'part' }
-        ]
-      },
-      {
-        id: 5,
-        category: '5. AI/ML (預測與優化)',
-        q: '您希望 AI 解決什麼問題？',
-        options: [
-          { text: '加工時間估算、最佳刀路推薦 (處理非結構化複雜資料)。', type: 'mold' },
-          { text: '良率預測、刀具壽命管理 (處理高規則性資料)。', type: 'part' }
-        ]
-      },
-      {
-        id: 6,
-        category: '6. Digital Twin (數位雙生)',
-        q: '數位模擬技術主要應用於哪個環節？',
-        options: [
-          { text: 'NC 程式模擬、碰撞檢查、整模交期推演。', type: 'mold' },
-          { text: '物流 (AGV/AMR) 動線模擬、產線產能模擬。', type: 'part' }
-        ]
-      },
-      {
-        id: 7,
-        category: '7. Smart Factory (智慧工廠)',
-        q: '您的智慧工廠最終核心指標 (KPI) 是什麼？',
-        options: [
-          { text: '準時交模：自動調整交期，降低變異。', type: 'mold' },
-          { text: '最大產能：高稼動率，追求最低 Cycle Time。', type: 'part' }
-        ]
-      }
-    ],
-    pricing: {
-      mold: {
-        model: '專案制 (Project-based) + 併行少量訂閱',
-        desc: '由於您的流程需要高度客製化 (拆帳、路徑管理)，且導入期較長 (3-12個月)。',
-        features: ['一次性導入費 + 年度維護費', '針對特殊工序的客製開發', '深度顧問諮詢服務']
-      },
-      part: {
-        model: 'SaaS 訂閱制 (Subscription-based)',
-        desc: '由於您的 SOP 高度一致且標準化，適合快速導入 (1-4週) 的雲端服務。',
-        features: ['月費/年費模式 (OPEX)', '依設備/模組數量計費', '易於快速擴張與複製']
-      }
-    }
-  },
-  'en': {
-    title: 'Smart Mfg Diagnostic Simulator',
-    subtitle: 'Navigating from Tech Stack to Business Models',
-    startBtn: 'Start Diagnosis',
-    restartBtn: 'Restart',
-    calculating: 'Processing...',
-    analyzing: 'Analyzing Technical Traits...',
-    theme: { dark: 'Dark', light: 'Light' },
-    resultTitle: 'Diagnostic Report',
-    yourType: 'Your Factory Tendency:',
-    types: {
-      mold: 'Mold Factory (High Variety / Single Piece)',
-      part: 'Part Factory (High Volume / Batch)'
-    },
-    pricingHeader: 'Recommended Pricing Model',
-    levels: ['IoT', 'CPS', 'MES', 'APS', 'AI/ML', 'Digital Twin', 'Smart Factory'],
-    questions: [
-      {
-        id: 1,
-        category: '1. IoT (Sensing & Connection)',
-        q: 'What characterizes your data collection?',
-        options: [
-          { text: 'Connect EDM/CNC, track process progress. High data variability.', type: 'mold' },
-          { text: 'Connect Turn/Mill, track Cycle Time & Yield. High data regularity.', type: 'part' }
-        ]
-      },
-      {
-        id: 2,
-        category: '2. CPS (Closed-loop Control)',
-        q: 'What is your primary control optimization goal?',
-        options: [
-          { text: 'Accuracy: Auto-compensation to avoid NG.', type: 'mold' },
-          { text: 'Speed: Auto tool change, rapid changeover.', type: 'part' }
-        ]
-      },
-      {
-        id: 3,
-        category: '3. MES/MOM (Execution)',
-        q: 'Which production management style fits you?',
-        options: [
-          { text: 'Project-based: Multi-process flow, WIP tracking.', type: 'mold' },
-          { text: 'Batch-based: Large batch orders, OEE analysis.', type: 'part' }
-        ]
-      },
-      {
-        id: 4,
-        category: '4. APS (Scheduling)',
-        q: 'What is your main scheduling challenge?',
-        options: [
-          { text: 'Complex paths, frequent changes, deadline pressure.', type: 'mold' },
-          { text: 'Fixed batches, stable takt time, balancing load.', type: 'part' }
-        ]
-      },
-      {
-        id: 5,
-        category: '5. AI/ML (Optimization)',
-        q: 'What problem do you want AI to solve?',
-        options: [
-          { text: 'Processing time estimation, tool path recommendation.', type: 'mold' },
-          { text: 'Yield prediction, Cycle Time prediction.', type: 'part' }
-        ]
-      },
-      {
-        id: 6,
-        category: '6. Digital Twin',
-        q: 'Where is simulation applied?',
-        options: [
-          { text: 'NC program simulation, collision check.', type: 'mold' },
-          { text: 'Logistics (AGV) flow, capacity simulation.', type: 'part' }
-        ]
-      },
-      {
-        id: 7,
-        category: '7. Smart Factory',
-        q: 'What is your core KPI?',
-        options: [
-          { text: 'On-time Delivery: Minimize variation.', type: 'mold' },
-          { text: 'Max Throughput: Lowest Cycle Time.', type: 'part' }
-        ]
-      }
-    ],
-    pricing: {
-      mold: {
-        model: 'Project-based + Minor Subscription',
-        desc: 'Due to high customization needs and longer implementation time (3-12 months).',
-        features: ['One-time setup fee + Maintenance', 'Custom development', 'Consultancy focused']
-      },
-      part: {
-        model: 'SaaS Subscription-based',
-        desc: 'Due to standardized SOPs, suitable for rapid cloud deployment (1-4 weeks).',
-        features: ['Monthly/Yearly fee (OPEX)', 'Pay per device/module', 'Easy to scale']
-      }
-    }
-  },
-  'jp': {
-    title: 'スマート製造診断シミュレーター',
-    subtitle: '技術スタックからビジネスモデルへのナビゲーション',
-    startBtn: '診断を開始',
-    restartBtn: '再テスト',
-    calculating: '計算中...',
-    analyzing: '技術特性を分析中...',
-    theme: { dark: 'ダーク', light: 'ライト' },
-    resultTitle: '診断結果レポート',
-    yourType: 'あなたの工場タイプ傾向：',
-    types: {
-      mold: '金型加工工場 (高変動 / 単品)',
-      part: '部品加工工場 (高反復 / 量産)'
-    },
-    pricingHeader: '推奨される料金モデル',
-    levels: ['IoT', 'CPS', 'MES', 'APS', 'AI/ML', 'デジタルツイン', 'スマート工場'],
-    questions: [
-      {
-        id: 1,
-        category: '1. IoT (センシングと接続)',
-        q: 'データ収集の主な特徴は何ですか？',
-        options: [
-          { text: '放電加工機/CNC接続、工程進捗。データの変動が大きい。', type: 'mold' },
-          { text: '旋盤/フライス接続、サイクルタイムと歩留まり。データの規則性が高い。', type: 'part' }
-        ]
-      },
-      {
-        id: 2,
-        category: '2. CPS (閉ループ制御)',
-        q: '機械制御の主な最適化目標は何ですか？',
-        options: [
-          { text: '精度優先：自動補正、NG回避。', type: 'mold' },
-          { text: '速度優先：自動工具交換、高速段取り替え。', type: 'part' }
-        ]
-      },
-      {
-        id: 3,
-        category: '3. MES/MOM (製造実行)',
-        q: '生産管理スタイルはどちらに近いですか？',
-        options: [
-          { text: 'プロジェクトベース：多工程フロー管理、WIP追跡。', type: 'mold' },
-          { text: 'バッチベース：大ロット注文、OEE分析。', type: 'part' }
-        ]
-      },
-      {
-        id: 4,
-        category: '4. APS (スケジューリング)',
-        q: 'スケジューリングの主な課題は何ですか？',
-        options: [
-          { text: '複雑な経路、頻繁な変更、納期圧力。', type: 'mold' },
-          { text: '固定バッチ、安定したタクトタイム、負荷分散。', type: 'part' }
-        ]
-      },
-      {
-        id: 5,
-        category: '5. AI/ML (予測と最適化)',
-        q: 'AIで解決したい問題は何ですか？',
-        options: [
-          { text: '加工時間見積もり、最適ツールパス推奨。', type: 'mold' },
-          { text: '歩留まり予測、サイクルタイム予測。', type: 'part' }
-        ]
-      },
-      {
-        id: 6,
-        category: '6. Digital Twin (デジタルツイン)',
-        q: 'シミュレーションはどこに適用されますか？',
-        options: [
-          { text: 'NCプログラム、干渉チェック、納期シミュレーション。', type: 'mold' },
-          { text: '物流(AGV)動線、生産能力シミュレーション。', type: 'part' }
-        ]
-      },
-      {
-        id: 7,
-        category: '7. Smart Factory (スマート工場)',
-        q: '中核となるKPIは何ですか？',
-        options: [
-          { text: '納期厳守：変動を減らす。', type: 'mold' },
-          { text: '最大スループット：最小サイクルタイム。', type: 'part' }
-        ]
-      }
-    ],
-    pricing: {
-      mold: {
-        model: 'プロジェクト制 + 一部サブスクリプション',
-        desc: '高度なカスタマイズが必要で、導入期間が長いため（3〜12ヶ月）。',
-        features: ['初期導入費 + 保守費', 'カスタム開発', 'コンサルティング重視']
-      },
-      part: {
-        model: 'SaaS サブスクリプション制',
-        desc: '標準化されたSOPにより、迅速なクラウド展開が可能（1〜4週間）。',
-        features: ['月額/年額料金 (OPEX)', 'デバイス/モジュール単位の課金', '拡張が容易']
-      }
-    }
-  },
-  'vn': {
-    title: 'Mô phỏng Chẩn đoán Sản xuất Thông minh',
-    subtitle: 'Điều hướng từ Công nghệ đến Mô hình Kinh doanh',
-    startBtn: 'Bắt đầu Chẩn đoán',
-    restartBtn: 'Khởi động lại',
-    calculating: 'Đang xử lý...',
-    analyzing: 'Phân tích đặc điểm kỹ thuật...',
-    theme: { dark: 'Tối', light: 'Sáng' },
-    resultTitle: 'Báo cáo Chẩn đoán',
-    yourType: 'Xu hướng Nhà máy của bạn:',
-    types: {
-      mold: 'Nhà máy Khuôn mẫu (Biến động cao / Đơn chiếc)',
-      part: 'Nhà máy Linh kiện (Lặp lại cao / Hàng loạt)'
-    },
-    pricingHeader: 'Mô hình Tính phí Đề xuất',
-    levels: ['IoT', 'CPS', 'MES', 'APS', 'AI/ML', 'Digital Twin', 'Smart Factory'],
-    questions: [
-      {
-        id: 1,
-        category: '1. IoT (Cảm biến & Kết nối)',
-        q: 'Đặc điểm thu thập dữ liệu của bạn là gì?',
-        options: [
-          { text: 'Kết nối EDM/CNC, theo dõi tiến độ. Biến động dữ liệu cao.', type: 'mold' },
-          { text: 'Kết nối Tiện/Phay, theo dõi Cycle Time. Quy luật dữ liệu cao.', type: 'part' }
-        ]
-      },
-      {
-        id: 2,
-        category: '2. CPS (Điều khiển vòng kín)',
-        q: 'Mục tiêu tối ưu hóa chính của bạn là gì?',
-        options: [
-          { text: 'Độ chính xác: Tự động bù dao, tránh NG.', type: 'mold' },
-          { text: 'Tốc độ: Tự động thay dao, chuyển đổi nhanh.', type: 'part' }
-        ]
-      },
-      {
-        id: 3,
-        category: '3. MES/MOM (Thực thi)',
-        q: 'Phong cách quản lý sản xuất nào phù hợp?',
-        options: [
-          { text: 'Dựa trên dự án: Quy trình đa công đoạn, theo dõi WIP.', type: 'mold' },
-          { text: 'Dựa trên lô: Đơn hàng lô lớn, phân tích OEE.', type: 'part' }
-        ]
-      },
-      {
-        id: 4,
-        category: '4. APS (Lập lịch trình)',
-        q: 'Thách thức lập lịch trình chính của bạn là gì?',
-        options: [
-          { text: 'Đường đi phức tạp, thay đổi thường xuyên, áp lực tiến độ.', type: 'mold' },
-          { text: 'Lô cố định, nhịp độ ổn định, cân bằng tải.', type: 'part' }
-        ]
-      },
-      {
-        id: 5,
-        category: '5. AI/ML (Tối ưu hóa)',
-        q: 'Bạn muốn AI giải quyết vấn đề gì?',
-        options: [
-          { text: 'Ước tính thời gian gia công, đề xuất đường dao tối ưu.', type: 'mold' },
-          { text: 'Dự đoán năng suất, dự đoán Cycle Time.', type: 'part' }
-        ]
-      },
-      {
-        id: 6,
-        category: '6. Digital Twin',
-        q: 'Mô phỏng được áp dụng ở đâu?',
-        options: [
-          { text: 'Mô phỏng chương trình NC, kiểm tra va chạm.', type: 'mold' },
-          { text: 'Mô phỏng dòng chảy logistics (AGV), năng suất.', type: 'part' }
-        ]
-      },
-      {
-        id: 7,
-        category: '7. Smart Factory',
-        q: 'KPI cốt lõi của bạn là gì?',
-        options: [
-          { text: 'Giao hàng đúng hạn: Giảm thiểu biến động.', type: 'mold' },
-          { text: 'Sản lượng tối đa: Cycle Time thấp nhất.', type: 'part' }
-        ]
-      }
-    ],
-    pricing: {
-      mold: {
-        model: 'Dựa trên dự án + Đăng ký nhỏ',
-        desc: 'Do nhu cầu tùy chỉnh cao và thời gian triển khai dài (3-12 tháng).',
-        features: ['Phí thiết lập một lần + Phí bảo trì', 'Phát triển tùy chỉnh', 'Tư vấn chuyên sâu']
-      },
-      part: {
-        model: 'Đăng ký SaaS (Subscription)',
-        desc: 'Do SOP được chuẩn hóa, phù hợp triển khai đám mây nhanh (1-4 tuần).',
-        features: ['Phí hàng tháng/hàng năm (OPEX)', 'Trả theo thiết bị/mô-đun', 'Dễ dàng mở rộng']
-      }
-    }
-  }
-};
+        body {
+            /* 顏色使用 CSS 變數，由 JS 控制 HTML 上的 .dark 類別來切換 */
+            font-family: 'Inter', '微軟正黑體', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.5s, color 0.5s;
+        }
+        .card-bg {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--accent-glow);
+            transition: background-color 0.5s, box-shadow 0.5s, border 0.5s;
+        }
+        .tech-header {
+            /* 確保 header 顏色與 card-bg 一致 */
+            background-color: var(--card-bg); 
+            border-bottom: 2px solid #00FFFF;
+            box-shadow: 0 4px 15px rgba(0, 255, 255, 0.1);
+        }
+        /* 在深色模式下，確保 header 的背景稍微更深 */
+        .dark .tech-header {
+             background-color: #1a173d;
+        }
 
-const ICONS = [Activity, Cpu, Database, CalendarClock, BrainCircuit, Box, MonitorPlay];
+        .neon-text {
+            color: #00FFFF;
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.7);
+        }
+        .qa-button {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .qa-button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--accent-glow);
+        }
+        .cell-style {
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.3s;
+        }
+        /* 隱藏行動裝置上的滾動條 */
+        .overflow-x-auto::-webkit-scrollbar { display: none; }
+        .overflow-x-auto { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+    <script>
+        // 設定 Tailwind CSS 配置
+        tailwind.config = {
+            darkMode: 'class', 
+            theme: {
+                extend: {
+                    colors: {
+                        'mould-accent': '#6366f1',  // Indigo-500
+                        'part-accent': '#10b981',   // Emerald-500
+                        'pricing-accent': '#f59e0b', // Amber-500
+                        'neon-cyan': '#00FFFF',
+                        'neon-green': '#00FF00',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="antialiased"> <!-- 關鍵修正：移除 body 上的 'dark' 類別，由 JS 統一控制 HTML 根元素 -->
 
-export default function SmartMfgSimulator() {
-  // State
-  const [theme, setTheme] = useState('dark');
-  const [lang, setLang] = useState('zh-TW');
-  const [status, setStatus] = useState('intro'); // intro, quiz, calculating, result
-  const [currentQ, setCurrentQ] = useState(0);
-  const [answers, setAnswers] = useState({ mold: 0, part: 0 });
-  const [history, setHistory] = useState([]); // To store user choices for review
-
-  const t = TRANSLATIONS[lang];
-
-  // Theme Toggle Logic
-  useEffect(() => {
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
-
-  const handleStart = () => {
-    setAnswers({ mold: 0, part: 0 });
-    setCurrentQ(0);
-    setHistory([]);
-    setStatus('quiz');
-  };
-
-  const handleAnswer = (type) => {
-    const newAnswers = { ...answers, [type]: answers[type] + 1 };
-    setAnswers(newAnswers);
-    setHistory([...history, type]);
-
-    if (currentQ < 6) {
-      setCurrentQ(currentQ + 1);
-    } else {
-      setStatus('calculating');
-      setTimeout(() => setStatus('result'), 2000);
-    }
-  };
-
-  const getResult = () => {
-    return answers.mold > answers.part ? 'mold' : 'part';
-  };
-
-  const resultType = status === 'result' ? getResult() : null;
-
-  return (
-    <div className={`min-h-screen font-sans transition-colors duration-500 ${theme === 'dark' ? 'bg-[#0a0a0f] text-slate-200' : 'bg-gray-50 text-gray-900'}`}>
-      
-      {/* Background Grid Animation (Dark Mode Only) */}
-      {theme === 'dark' && (
-        <div className="fixed inset-0 z-0 pointer-events-none opacity-20" 
-             style={{ backgroundImage: 'linear-gradient(#334155 1px, transparent 1px), linear-gradient(90deg, #334155 1px, transparent 1px)', backgroundSize: '40px 40px' }}>
-        </div>
-      )}
-
-      {/* --- HEADER --- */}
-      <header className={`sticky top-0 z-50 border-b backdrop-blur-md transition-colors duration-300 ${theme === 'dark' ? 'bg-[#0a0a0f]/90 border-slate-800' : 'bg-white/90 border-gray-200'}`}>
-        <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-gradient-to-r from-cyan-500 to-blue-600' : 'bg-blue-600'}`}>
-              <MonitorPlay className="text-white w-6 h-6" />
-            </div>
-            <h1 className={`text-lg font-bold hidden sm:block ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-              SmartMfg <span className="font-light opacity-70">Simulator</span>
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3">
-            {/* Language Switcher */}
-            <div className="relative group">
-              <button className={`flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-medium transition-all ${theme === 'dark' ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-gray-300 hover:bg-gray-100 text-gray-700'}`}>
-                <Globe className="w-3.5 h-3.5" />
-                {lang === 'zh-TW' ? '繁體中文' : lang === 'en' ? 'ENG' : lang === 'jp' ? '日本語' : 'VN'}
-              </button>
-              <div className="absolute right-0 top-full mt-2 w-32 py-2 rounded-lg shadow-xl hidden group-hover:block z-50 overflow-hidden border bg-opacity-95 backdrop-blur bg-white border-gray-200 dark:bg-slate-800 dark:border-slate-700">
-                {['zh-TW', 'en', 'jp', 'vn'].map((l) => (
-                  <button key={l} onClick={() => setLang(l)} className="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-slate-700 dark:text-slate-200">
-                    {l === 'zh-TW' ? '繁體中文' : l === 'en' ? 'English' : l === 'jp' ? '日本語' : 'Tiếng Việt'}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Theme Toggle */}
-            <button 
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className={`p-2 rounded-full transition-colors ${theme === 'dark' ? 'hover:bg-slate-800 text-yellow-400' : 'hover:bg-gray-200 text-slate-600'}`}
-            >
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="relative z-10 max-w-4xl mx-auto px-4 py-12 flex flex-col items-center justify-center min-h-[80vh]">
+    <div id="app" class="min-h-screen max-w-7xl mx-auto">
         
-        {/* --- VIEW: INTRO --- */}
-        {status === 'intro' && (
-          <div className="text-center space-y-8 animate-in fade-in zoom-in duration-500">
-            <div className={`inline-flex p-6 rounded-full mb-4 shadow-2xl ${theme === 'dark' ? 'bg-slate-800/50 shadow-cyan-500/20' : 'bg-white shadow-blue-500/20'}`}>
-              <Cpu className={`w-20 h-20 ${theme === 'dark' ? 'text-cyan-400' : 'text-blue-600'}`} />
+        <!-- 頂部欄：主題與語言切換 -->
+        <header class="sticky top-0 z-50 py-4 px-4 sm:px-8 tech-header">
+            <div class="flex justify-between items-center max-w-7xl mx-auto">
+                <h1 class="text-xl sm:text-3xl font-extrabold neon-text flex items-center">
+                    <span role="img" aria-label="chip" class="mr-3 text-2xl">⚡</span>
+                    智慧製造系統導入導航器
+                </h1>
+                <div class="flex space-x-2 sm:space-x-4 items-center">
+                    <!-- 語言切換 -->
+                    <select id="lang-select" class="p-2 rounded-lg bg-gray-800 text-white border border-neon-cyan focus:ring-neon-cyan focus:border-neon-cyan text-sm">
+                        <option value="zh">繁中 (TW)</option>
+                        <option value="en">English (ENG)</option>
+                        <option value="jp">日本語 (JP)</option>
+                        <option value="vn">Tiếng Việt (VN)</option>
+                    </select>
+                    <!-- 主題切換 -->
+                    <button id="theme-toggle" class="p-2 rounded-full border border-gray-600 hover:bg-gray-700 transition" title="切換深淺主題 / Toggle Theme">
+                        <svg id="theme-icon" class="w-6 h-6 text-yellow-300 dark:text-gray-300" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    </button>
+                </div>
             </div>
-            <h1 className={`text-4xl md:text-6xl font-bold tracking-tight ${theme === 'dark' ? 'text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-purple-400' : 'text-gray-900'}`}>
-              {t.title}
-            </h1>
-            <p className={`text-xl max-w-2xl mx-auto ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'}`}>
-              {t.subtitle}
-            </p>
-            <button 
-              onClick={handleStart}
-              className={`group relative px-8 py-4 text-lg font-bold rounded-xl transition-all hover:scale-105 active:scale-95 shadow-lg hover:shadow-xl flex items-center mx-auto gap-2
-                ${theme === 'dark' 
-                  ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-cyan-500/25' 
-                  : 'bg-gray-900 text-white shadow-gray-500/30'}`}
-            >
-              {t.startBtn} <ChevronRight className="group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-        )}
+        </header>
 
-        {/* --- VIEW: QUIZ --- */}
-        {status === 'quiz' && (
-          <div className="w-full max-w-2xl animate-in slide-in-from-right duration-500">
-            {/* Progress Bar */}
-            <div className="mb-8">
-              <div className="flex justify-between text-xs uppercase tracking-widest opacity-60 mb-2">
-                <span>Level {currentQ + 1}/7</span>
-                <span>{t.questions[currentQ].category}</span>
-              </div>
-              <div className={`h-2 w-full rounded-full ${theme === 'dark' ? 'bg-slate-800' : 'bg-gray-200'}`}>
-                <div 
-                  className={`h-full rounded-full transition-all duration-500 ${theme === 'dark' ? 'bg-cyan-500' : 'bg-blue-600'}`}
-                  style={{ width: `${((currentQ + 1) / 7) * 100}%` }}
-                ></div>
-              </div>
+
+        <!-- 主要內容區 -->
+        <main class="p-4 sm:p-8">
+            <div id="intro-text" class="mb-10 p-6 card-bg rounded-2xl">
+                <!-- 內容由 JS 填充 -->
+            </div>
+            
+            <!-- 桌面視圖：表格 -->
+            <div id="table-view" class="hidden lg:block overflow-x-auto w-full mb-10">
+                <!-- 內容由 JS 填充 -->
             </div>
 
-            {/* Question Card */}
-            <div className={`p-8 rounded-2xl shadow-2xl border transition-all ${theme === 'dark' ? 'bg-slate-900/80 border-slate-700 backdrop-blur' : 'bg-white border-gray-100'}`}>
-              <div className={`w-12 h-12 mb-6 rounded-lg flex items-center justify-center ${theme === 'dark' ? 'bg-slate-800 text-cyan-400' : 'bg-blue-50 text-blue-600'}`}>
-                {React.createElement(ICONS[currentQ], { size: 24 })}
-              </div>
-              <h2 className={`text-2xl font-bold mb-8 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                {t.questions[currentQ].q}
-              </h2>
-              
-              <div className="grid gap-4">
-                {t.questions[currentQ].options.map((opt, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => handleAnswer(opt.type)}
-                    className={`text-left p-5 rounded-xl border-2 transition-all hover:scale-[1.01] active:scale-[0.99]
-                      ${theme === 'dark' 
-                        ? 'border-slate-700 hover:border-cyan-500 hover:bg-slate-800 text-slate-300' 
-                        : 'border-gray-100 bg-gray-50 hover:border-blue-500 hover:bg-white text-gray-700 shadow-sm'}`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={`mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${theme === 'dark' ? 'border-slate-500' : 'border-gray-400'}`}>
-                        <div className="w-2.5 h-2.5 rounded-full bg-current opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-                      <span className="text-lg">{opt.text}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
+            <!-- 行動裝置視圖：卡片 -->
+            <div id="card-view" class="lg:hidden space-y-6 mb-10">
+                <!-- 內容由 JS 填充 -->
             </div>
-          </div>
-        )}
 
-        {/* --- VIEW: CALCULATING --- */}
-        {status === 'calculating' && (
-          <div className="text-center space-y-6 animate-pulse">
-            <BrainCircuit className={`w-24 h-24 mx-auto animate-spin-slow ${theme === 'dark' ? 'text-cyan-500' : 'text-blue-600'}`} />
-            <div>
-              <h3 className="text-2xl font-bold">{t.calculating}</h3>
-              <p className="text-sm opacity-70 mt-2">{t.analyzing}</p>
-            </div>
-          </div>
-        )}
-
-        {/* --- VIEW: RESULT --- */}
-        {status === 'result' && (
-          <div className="w-full animate-in slide-in-from-bottom duration-700">
-            <div className={`relative overflow-hidden rounded-3xl border shadow-2xl ${
-              theme === 'dark' 
-                ? 'bg-slate-900 border-slate-700' 
-                : 'bg-white border-gray-200'
-            }`}>
-              {/* Result Header */}
-              <div className={`p-8 text-center border-b ${
-                resultType === 'mold' 
-                  ? (theme === 'dark' ? 'bg-cyan-950/30 border-cyan-900' : 'bg-cyan-50 border-cyan-100')
-                  : (theme === 'dark' ? 'bg-orange-950/30 border-orange-900' : 'bg-orange-50 border-orange-100')
-              }`}>
-                <p className="text-sm uppercase tracking-wider font-bold opacity-60 mb-2">{t.resultTitle}</p>
-                <h2 className={`text-3xl md:text-4xl font-bold mb-4 ${
-                  resultType === 'mold' 
-                    ? (theme === 'dark' ? 'text-cyan-400' : 'text-cyan-700')
-                    : (theme === 'dark' ? 'text-orange-400' : 'text-orange-700')
-                }`}>
-                  {t.types[resultType]}
+            <!-- 最終推薦收費模式區塊 -->
+            <section id="recommendation-section" class="mb-10 p-6 card-bg rounded-2xl border-l-4 border-neon-green">
+                <h2 id="recom-title" class="text-2xl font-bold mb-4 flex items-center">
+                    <span role="img" aria-label="lightbulb" class="mr-3 text-neon-green">💡</span>
+                    收費模式推薦分析
                 </h2>
-                
-                {/* Tech Stack Visualization Summary */}
-                <div className="flex justify-center gap-1 mt-6 flex-wrap">
-                  {history.map((type, idx) => (
-                    <div key={idx} className={`h-2 w-8 rounded-full ${
-                      type === 'mold' 
-                        ? (theme === 'dark' ? 'bg-cyan-500' : 'bg-cyan-400') 
-                        : (theme === 'dark' ? 'bg-orange-500' : 'bg-orange-400')
-                    }`} title={t.levels[idx]} />
-                  ))}
-                </div>
-              </div>
+                <p id="recom-desc" class="mb-4 text-gray-400"></p>
 
-              {/* Pricing Recommendation */}
-              <div className="p-8">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className={`p-2 rounded-lg ${theme === 'dark' ? 'bg-slate-800' : 'bg-gray-100'}`}>
-                    <Zap className={`w-6 h-6 ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'}`} />
-                  </div>
-                  <h3 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                    {t.pricingHeader}
-                  </h3>
+                <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 mb-4">
+                    <textarea id="recom-input" class="flex-grow p-3 border rounded-lg resize-none focus:ring-neon-cyan focus:border-neon-cyan bg-gray-800 text-white text-sm" rows="2" placeholder="我是做高精度醫療零件，批量很小，哪個收費模式最適合？"></textarea>
+                    <button id="recom-submit" class="w-full sm:w-auto px-6 py-2 bg-neon-green text-gray-900 font-semibold rounded-lg qa-button disabled:opacity-50 hover:bg-green-400">
+                        詢問 AI
+                    </button>
                 </div>
 
-                <div className={`p-6 rounded-2xl mb-6 ${
-                  theme === 'dark' ? 'bg-slate-800/50' : 'bg-gray-50'
-                }`}>
-                  <h4 className={`text-2xl font-bold mb-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
-                    {t.pricing[resultType].model}
-                  </h4>
-                  <p className={`text-lg leading-relaxed mb-4 ${theme === 'dark' ? 'text-slate-300' : 'text-gray-600'}`}>
-                    {t.pricing[resultType].desc}
-                  </p>
-                  <ul className="space-y-3">
-                    {t.pricing[resultType].features.map((feat, i) => (
-                      <li key={i} className="flex items-center gap-3">
-                        <CheckCircle2 className={`w-5 h-5 ${resultType === 'mold' ? 'text-cyan-500' : 'text-orange-500'}`} />
-                        <span className={theme === 'dark' ? 'text-slate-300' : 'text-gray-700'}>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <div id="recom-response" class="mt-4 p-4 rounded-lg bg-gray-800 border border-neon-green/50">
+                    <h4 id="recom-resp-title" class="font-semibold text-neon-cyan mb-2">AI 推薦結果：</h4>
+                    <!-- 新增 max-h-64 和 overflow-y-auto 實現垂直滾動 -->
+                    <div class="max-h-64 overflow-y-auto pr-2">
+                        <!-- 增加 whitespace-pre-wrap 以支援換行顯示 -->
+                        <p id="recom-resp-text" class="text-sm text-gray-300 whitespace-pre-wrap leading-relaxed">請輸入您的製造場景（例如：工廠類型、批量大小、產品特性）以獲得最合適的收費模式推薦。</p>
+                    </div>
                 </div>
+            </section>
+        </main>
 
-                <button 
-                  onClick={handleStart}
-                  className={`w-full py-4 rounded-xl font-bold transition-all flex items-center justify-center gap-2
-                    ${theme === 'dark' 
-                      ? 'bg-slate-800 hover:bg-slate-700 text-white' 
-                      : 'bg-gray-900 hover:bg-gray-800 text-white'}`}
-                >
-                  <RefreshCw className="w-4 h-4" /> {t.restartBtn}
+        <!-- Q&A 互動模態框 (Modal) -->
+        <!-- *** 修正: 新增 onclick 處理函式來關閉模態框 (點擊背景) *** -->
+        <div id="qa-modal" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center p-4 transition-opacity duration-300 z-50" onclick="window.app.handleModalClick(event)">
+            <div id="qa-content" class="card-bg w-full max-w-xl p-6 rounded-xl relative transform transition-all duration-300 shadow-2xl border border-neon-cyan/50">
+                <button onclick="window.app.closeModal()" class="absolute top-4 right-4 p-1 rounded-full text-gray-400 hover:text-white hover:bg-red-600 transition">
+                    <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
-              </div>
-            </div>
-          </div>
-        )}
+                <h3 id="qa-title" class="text-xl font-bold mb-4 neon-text">詢問</h3>
 
-      </main>
+                <div class="bg-qa-bg p-3 rounded-lg border border-neon-cyan/30 mb-4">
+                    <p id="qa-context-level" class="text-sm font-semibold text-neon-cyan mb-1"></p>
+                    <p id="qa-context-text" class="text-xs text-gray-400"></p>
+                </div>
+
+                <textarea id="qa-input" class="w-full p-3 border rounded-lg resize-none focus:ring-neon-cyan focus:border-neon-cyan bg-gray-800 text-white" rows="3" placeholder="請輸入您的問題..."></textarea>
+                
+                <button id="qa-submit" class="mt-4 w-full px-4 py-2 bg-neon-cyan text-gray-900 font-semibold rounded-lg qa-button disabled:opacity-50 hover:bg-cyan-400">
+                    送出問題
+                </button>
+
+                <div id="qa-response" class="mt-6 pt-4 border-t border-gray-700">
+                    <h4 class="font-semibold mb-2 text-neon-cyan">AI 分析結果：</h4>
+                    <!-- 新增 max-h-64 和 overflow-y-auto 實現垂直滾動 -->
+                    <div class="max-h-64 overflow-y-auto pr-2">
+                        <!-- 增加 whitespace-pre-wrap 以支援換行顯示 -->
+                        <p id="qa-response-text" class="text-sm text-gray-300 whitespace-pre-wrap leading-relaxed">您可以在上方輸入問題，AI 將基於此層次的內容提供專業分析。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="mt-10 pt-4 border-t border-gray-700 text-center text-sm text-gray-600">
+            數據來源：智慧製造技術架構收費模式 (Shihmin Lo 20251121.pdf)
+        </footer>
     </div>
-  );
-}
+
+    <script>
+        // --- 1. 數據與設定 ---
+        const API_KEY = ""; 
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+
+        // 從 PDF 提取的完整 7 層次數據（以繁中為基礎）
+        const rawData = [
+            { level: "1. IoT (感測與連線)", mouldPlant: "連線 EDM/WEDM/CNC,蒐集工序進度、機況、加工工時。資料變異高、工序差異大。", partPlant: "連線車/銑床、CNC、走刀機、板金、量測,蒐集 Cycle Time、良率、停機原因、換線紀錄。資料規律性高。", pricingContext: "Subscription: 設備連線數/資料量，按月/年收費。主要為基礎架構服務。" },
+            { level: "2. CPS (閉迴路控制)", mouldPlant: "自動刀補、熱變形補償、碰撞保護、量測回饋調整刀補。以精度、避免NG為主。", partPlant: "自動換刀、切削參數自動調優、快速換線 (Changeover)。重點是速度與穩定性。", pricingContext: "Usage-based: 依據刀補/閉迴路控制的次數或時間計費。強調功能使用而非連線數。" },
+            { level: "3. MES/MOM (製造執行)", mouldPlant: "Project-based:模仁拆帳、EDM/WEDM/CNC 多工序流程管理、WIP追蹤、工件位置管理。", partPlant: "Batch-based:大批次工單、派工、良率統計、OEE分析、停機紀錄管理、Cycle Time 監控。", pricingContext: "User/Module-based: 依據系統使用者人數、功能模組(WIP/OEE)收費。" },
+            { level: "4. APS (高階排程)", mouldPlant: "工序路徑複雜、多變更、交期壓力大→需要自動排程、插單處理、瓶頸預測。", partPlant: "批量固定、節拍穩定→最適化產能負載、多機平衡 換線最佳化。", pricingContext: "Optimization Value: 依據排程優化帶來的效益百分比或固定優化次數收費。" },
+            { level: "5. AI/ML (預測與優化)", mouldPlant: "刀具磨耗預測、加工時間估算、工序差異分析、最佳刀路推薦。資料非結構、複雜。", partPlant: "良率預測、Cycle Time 預測、刀具壽命管理、材料差異分析。資料規則性高,AI成功率高。", pricingContext: "Performance/Hybrid: 依據預測準確度、預防停機次數或設備連線規模收費。" },
+            { level: "6. Digital Twin (數位分身)", mouldPlant: "NC 程式模擬、碰撞檢查、加工工序流程模擬、整模交期推演(高適用性)。", partPlant: "Machining Cell 模擬、物流(AMR/AGV)動線模擬 產能模擬(中適用性)。", pricingContext: "Service/Value: 一次性建置費 + 依據模擬功能使用次數或價值收費。" },
+            { level: "7. Smart Factory (智慧工廠)", mouldPlant: "自動排程→自動執行自動刀補自動報工 自動調整交期。以“準時交模”為核心。", partPlant: "高稼動→ 自動換線→自動搬運→ 自動偵錯→最低Cycle Time。以“最大產能”為核心。", pricingContext: "Consulting/Performance: 專案導入或依據營收增長/KPI達成百分比抽成。" },
+        ];
+
+        // 總結性的收費模式描述（用於推薦分析）
+        const pricingModels = {
+            mould: "專案制(Project-based) +併行少量訂閱制：需要大量客製化(流程拆帳、路徑管理、工程變更)。導入期長(3-12個月)→傾向一次性導入費+維護費。",
+            part: "SaaS 月費/年費(Subscription-based)為主：SOP 高度一致→可直接提供標準化雲端功能。導入快(1-4週),更適合OPEX 支出。收費以「設備數量/模組數量」為主,易於擴張。"
+        };
+
+        const translations = {
+            zh: {
+                title: "智慧製造系統導入導航器",
+                intro: "此報告依據提供的文件，呈現 **七個技術層次** 在不同工廠的應用與潛在收費模式。點擊每行的 **「AI 問答」** 按鈕，可以針對該層次進行互動式提問。",
+                mouldHeader: "模具加工廠 (單件/多工序/高變異)",
+                partHeader: "零件加工廠 (批量/高重複/產能導向)",
+                pricingHeader: "收費模式脈絡 (Level Context)",
+                levelHeader: "技術層次",
+                qaButton: "AI 問答",
+                qaTitle: "針對此層次詢問 AI",
+                qaPlaceholder: "請輸入您的問題...",
+                qaSubmit: "送出問題",
+                qaResponseTitle: "AI 分析結果：",
+                qaInitial: "您可以在上方輸入問題，AI 將基於此層次的內容提供專業分析。",
+                loading: "分析中...",
+                error: "發生錯誤。請稍後再試。",
+                recomTitle: "收費模式推薦分析",
+                recomDesc: "請描述您的工廠類型、產品特性和營運模式，AI 將推薦「專案制」或「訂閱制」的收費模式。",
+                recomSubmit: "詢問 AI",
+                recomRespTitle: "AI 推薦結果：",
+                recomRespInitial: "請輸入您的製造場景（例如：工廠類型、批量大小、產品特性）以獲得最合適的收費模式推薦。",
+                data: rawData
+            },
+            en: {
+                title: "Smart Manufacturing System Implementation Navigator",
+                intro: "This report, based on the provided document, presents the **seven technology layers** application in different factories and potential pricing models. Click the **'AI Q&A'** button on each row for interactive questioning about that layer.",
+                mouldHeader: "Mould Plant (Single Piece / High Variability)",
+                partHeader: "Part Plant (Batch / High Repetitiveness)",
+                pricingHeader: "Pricing Model Context (Level Context)",
+                levelHeader: "Technology Layer",
+                qaButton: "AI Q&A",
+                qaTitle: "Ask AI about this Layer",
+                qaPlaceholder: "Enter your question...",
+                qaSubmit: "Submit Question",
+                qaResponseTitle: "AI Analysis Result:",
+                qaInitial: "You can enter your question above. The AI will provide professional analysis based on the content of this layer.",
+                loading: "Analyzing...",
+                error: "An error occurred. Please try again later.",
+                recomTitle: "Pricing Model Recommendation Analysis",
+                recomDesc: "Please describe your factory type, product characteristics, and operating model. The AI will recommend the 'Project-based' or 'Subscription-based' pricing model.",
+                recomSubmit: "Ask AI",
+                recomRespTitle: "AI Recommendation Result:",
+                recomRespInitial: "Please enter your manufacturing scenario (e.g., factory type, batch size, product characteristics) to get the most suitable pricing model recommendation.",
+                data: rawData.map(item => ({...item, level: item.level.replace("感測與連線", "Sensing/Conn.").replace("閉迴路控制", "Closed-Loop").replace("製造執行", "Execution").replace("高階排程", "Advanced Planning").replace("預測與優化", "Prediction/Opt.").replace("數位分身", "Digital Twin").replace("智慧工廠", "Smart Factory")}))
+            },
+            jp: {
+                title: "スマート製造システム導入ナビゲーター",
+                intro: "このレポートは提供された文書に基づき、異なる工場での**7つの技術層**の適用と潜在的な料金モデルを提示します。各行の**「AI Q&A」**ボタンをクリックして、その層について質問できます。",
+                mouldHeader: "金型加工工場 (単品 / 高変動性)",
+                partHeader: "部品加工工場 (バッチ / 高反復性)",
+                pricingHeader: "料金モデルの文脈 (レベルコンテキスト)",
+                levelHeader: "技術レベル",
+                qaButton: "AI Q&A",
+                qaTitle: "この層についてAIに質問",
+                qaPlaceholder: "質問を入力してください...",
+                qaSubmit: "質問を送信",
+                qaResponseTitle: "AI分析結果：",
+                qaInitial: "上記に質問を入力すると、AIがこの層の内容に基づいて専門的な分析を提供します。",
+                loading: "分析中...",
+                error: "エラーが発生しました。後で再試行してください。",
+                recomTitle: "料金モデル推奨分析",
+                recomDesc: "工場の種類、製品特性、運営モデルを説明してください。AIが「プロジェクトベース」または「サブスクリプションベース」の料金モデルを推奨します。",
+                recomSubmit: "AIに尋ねる",
+                recomRespTitle: "AI推奨結果：",
+                recomRespInitial: "最適な料金モデルの推奨を受けるために、製造シナリオ（例：工場の種類、バッチサイズ、製品特性）を入力してください。",
+                data: rawData
+            },
+            vn: {
+                title: "Hệ thống Điều hướng Triển khai Sản xuất Thông minh",
+                intro: "Báo cáo này, dựa trên tài liệu được cung cấp, trình bày ứng dụng của **bảy lớp công nghệ** trong các nhà máy khác nhau và các mô hình giá tiềm năng. Nhấp vào nút **'AI HỎI & ĐÁP'** trên mỗi dòng để đặt câu hỏi tương tác về lớp đó.",
+                mouldHeader: "Nhà máy Gia công Khuôn (Đơn chiếc / Biến thiên cao)",
+                partHeader: "Nhà máy Gia công Bộ phận (Lô / Lặp lại cao)",
+                pricingHeader: "Bối cảnh Mô hình Giá (Cấp độ Công nghệ)",
+                levelHeader: "Cấp độ Công nghệ",
+                qaButton: "AI HỎI & ĐÁP",
+                qaTitle: "Hỏi AI về Lớp này",
+                qaPlaceholder: "Vui lòng nhập câu hỏi của bạn...",
+                qaSubmit: "Gửi câu hỏi",
+                qaResponseTitle: "Kết quả Phân tích của AI:",
+                qaInitial: "Bạn có thể nhập câu hỏi ở trên. AI sẽ cung cấp phân tích chuyên môn dựa trên nội dung của lớp này.",
+                loading: "Đang phân tích...",
+                error: "Đã xảy ra lỗi. Vui lòng thử lại sau.",
+                recomTitle: "Phân tích Đề xuất Mô hình Giá",
+                recomDesc: "Vui lòng mô tả loại nhà máy, đặc điểm sản phẩm và mô hình vận hành của bạn. AI sẽ đề xuất mô hình giá 'Dựa trên dự án' hoặc 'Dựa trên đăng ký'.",
+                recomSubmit: "Hỏi AI",
+                recomRespTitle: "Kết quả Đề xuất của AI:",
+                recomRespInitial: "Vui lòng nhập kịch bản sản xuất của bạn (ví dụ: loại nhà máy, kích thước lô, đặc điểm sản phẩm) để nhận được đề xuất mô hình giá phù hợp nhất。",
+                data: rawData
+            }
+        };
+
+        // 應用程式狀態管理
+        let appState = {
+            theme: localStorage.getItem('theme') || 'dark', // 預設深色
+            lang: localStorage.getItem('lang') || 'zh', // 預設繁中
+            data: null, // 初始化時設定
+        };
+
+        // 語言文本獲取器
+        const getText = (key) => translations[appState.lang][key] || translations['zh'][key];
+
+        // --- 2. 核心功能邏輯 ---
+
+        // 圖示 SVG (Lucide Icons)
+        const Icon = {
+            Layers: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18-.3.72a2 2 0 0 1-1.46 1.1c-.48.07-.97.07-1.45 0a2 2 0 0 1-1.46-1.1L7.17 2.18M12 22 20 7 12 2 4 7 12 22z"/></svg>`,
+            Mould: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 13.5l-4 4-2-2-4 4"/><path d="M12 20V4"/><path d="M3.5 10c-1.1-1.1-1.1-3 0-4.1l1.4-1.4c1.1-1.1 3-1.1 4.1 0"/><path d="M20.5 10c1.1-1.1 1.1-3 0-4.1l-1.4-1.4c-1.1-1.1-3-1-4.1 0"/></svg>`,
+            Part: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 0 1 10-10v0a10 10 0 0 1 10 10v0a10 10 0 0 1-10 10v0a10 10 0 0 1-10-10z"/><path d="M12 10V4.1a1 1 0 0 1 1.7-.7l.8.8"/></svg>`,
+            Pricing: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="6" rx="2"/><path d="M7 10h1v4H7z"/><path d="M10 10h1v4h-1z"/><path d="M13 10h1v4h-1z"/><path d="M16 10h1v4h-1z"/></svg>`,
+            QA: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9.5L8 15h8l-1.5 4zm-4-10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 13.5a1.5 1.5 0 0 1 1.5-1.5h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5v-5z"/></svg>`,
+            Sun: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M17.66 6.34l1.41-1.41"/></svg>`,
+            Moon: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+        };
+
+
+        // 設置主題
+        function setTheme(theme) {
+            appState.theme = theme;
+            localStorage.setItem('theme', theme);
+            // 關鍵修正：將 'dark' 類別設定在 document.documentElement (<html>) 上
+            document.documentElement.className = theme === 'dark' ? 'dark' : '';
+            
+            const icon = document.getElementById('theme-icon');
+            if (icon) {
+                // 修正：確保正確使用 Icon 物件中的 SVG
+                icon.innerHTML = theme === 'dark' ? Icon.Moon : Icon.Sun;
+                // 修正：更新 icon 的顏色類別以匹配主題
+                icon.classList.toggle('text-yellow-300', theme === 'light');
+                icon.classList.toggle('dark:text-gray-300', theme === 'light');
+                icon.classList.toggle('text-gray-300', theme === 'dark'); 
+                icon.classList.toggle('dark:text-yellow-300', theme === 'dark'); 
+            }
+        }
+
+        // 設置語言並更新數據
+        function setLanguage(lang) {
+            appState.lang = lang;
+            localStorage.setItem('lang', lang);
+            appState.data = getText('data'); // 使用新的函式名
+            // 修正：確保下拉選單的值與當前語言同步
+            document.getElementById('lang-select').value = lang;
+            renderApp();
+        }
+        
+        // --- 3. Gemini API 呼叫 (帶有指數退避) ---
+        async function fetchWithExponentialBackoff(apiCall) {
+            let delay = 1000;
+            const maxRetries = 5;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await apiCall();
+                    if (response.status === 429) { 
+                        throw new Error("Rate limit exceeded. Retrying...");
+                    }
+                    if (!response.ok) {
+                        throw new Error(`API returned status ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        console.error("Max retries reached.", error);
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function queryGemini(systemPrompt, userQuery) {
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            const apiUrlWithKey = `${API_URL}?key=${API_KEY}`;
+            const apiCall = () => fetch(apiUrlWithKey, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            try {
+                const response = await fetchWithExponentialBackoff(apiCall);
+                const result = await response.json();
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || getText('error'); // 使用新的函式名
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                return getText('error'); // 使用新的函式名
+            }
+        }
+
+        // --- 4. Q&A 和推薦邏輯 ---
+
+        // 處理層次 Q&A 提交
+        async function handleQASubmit() {
+            const input = document.getElementById('qa-input');
+            const responseContainer = document.getElementById('qa-response-text');
+            const submitButton = document.getElementById('qa-submit');
+            const question = input.value.trim();
+            const index = submitButton.dataset.index;
+            
+            if (!question || index === undefined) return;
+            
+            submitButton.disabled = true;
+            submitButton.textContent = getText('loading'); // 使用新的函式名
+            responseContainer.innerHTML = `<p class="italic text-neon-cyan animate-pulse">${getText('loading')}</p>`; // 使用新的函式名
+
+            const item = appState.data[index];
+            // 修改 System Prompt，要求分段落與編號列表
+            const systemPrompt = `Act as a Smart Manufacturing Consultant. Answer the user's question concisely and professionally. 
+            Format your response with clear paragraphs and numbered lists (1. 2. 3. or bullet points) where appropriate to enhance readability.
+            Focus on the core differences between the Mould Plant and Part Plant for the current layer. 
+            The current layer context is:\nLevel: ${item.level}\nMould Plant Focus: ${item.mouldPlant}\nPart Plant Focus: ${item.partPlant}\nPricing Context: ${item.pricingContext}. 
+            Answer in ${appState.lang} language.`;
+            
+            const result = await queryGemini(systemPrompt, question);
+
+            submitButton.disabled = false;
+            submitButton.textContent = getText('qaSubmit'); // 使用新的函式名
+            responseContainer.textContent = result;
+        }
+
+        // 處理最終推薦收費模式提交
+        async function handleRecommendationSubmit() {
+            const input = document.getElementById('recom-input');
+            const responseContainer = document.getElementById('recom-resp-text');
+            const submitButton = document.getElementById('recom-submit');
+            const scenario = input.value.trim();
+            
+            if (!scenario) return;
+            
+            submitButton.disabled = true;
+            submitButton.textContent = getText('loading'); // 使用新的函式名
+            responseContainer.innerHTML = `<p class="italic text-neon-cyan animate-pulse">${getText('loading')}</p>`; // 使用新的函式名
+
+            // 修改 System Prompt，要求分段落與編號列表
+            const systemPrompt = `You are a Smart Manufacturing Business Model Strategist. Based on the user's factory scenario, you must recommend the MOST suitable pricing model and explain why. 
+            Format your response with clear paragraphs, numbered lists (1. 2. 3.), and bold text for key points to enhance readability.
+            The two core models are: 1) Project-based (for high customization, long implementation, high variance, like Mould Plants: "${pricingModels.mould}"); 2) Subscription-based (for standardization, quick implementation, high repetitiveness, like Part Plants: "${pricingModels.part}"). 
+            You MUST end your response by explicitly stating the recommended model (專案制 or 訂閱制). 
+            Answer in ${appState.lang} language.`;
+
+            const userQuery = `My factory scenario is: "${scenario}". Which pricing model is best for me, and why?`;
+
+            const result = await queryGemini(systemPrompt, userQuery);
+
+            submitButton.disabled = false;
+            submitButton.textContent = getText('recomSubmit'); // 使用新的函式名
+            responseContainer.textContent = result;
+        }
+
+        // --- 5. 渲染函式 (AWD) ---
+
+        /**
+         * 渲染表格視圖 (桌面/平板)
+         */
+        function renderTableView() {
+            const data = appState.data;
+            const tableBody = data.map((item, index) => `
+                <tr class="hover:bg-gray-800 transition duration-150">
+                    <!-- 技術層次 -->
+                    <td class="cell-style px-4 py-4 text-sm font-semibold whitespace-normal w-1/5 text-neon-cyan">${item.level}</td>
+                    <!-- 模具加工廠內容 -->
+                    <td class="cell-style px-4 py-4 text-xs whitespace-normal w-1/4 text-gray-300 bg-mould-accent/10">${item.mouldPlant}</td>
+                    <!-- 零件加工廠內容 -->
+                    <td class="cell-style px-4 py-4 text-xs whitespace-normal w-1/4 text-gray-300 bg-part-accent/10">${item.partPlant}</td>
+                    <!-- 收費模式內容 -->
+                    <td class="cell-style px-4 py-4 text-xs whitespace-normal w-1/5 text-gray-300 bg-pricing-accent/10">${item.pricingContext}</td>
+                    <!-- Q&A 按鈕 -->
+                    <td class="cell-style px-3 py-4 text-center w-[10%]">
+                        <button onclick="window.app.openModal(${index})" class="p-2 text-xs font-semibold rounded-full bg-neon-cyan text-gray-900 qa-button hover:shadow-neon-cyan/80 flex items-center justify-center mx-auto">
+                            ${Icon.QA}
+                            <span class="ml-1 hidden xl:inline">${getText('qaButton')}</span>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            const tableHTML = `
+                <div class="overflow-x-auto w-full">
+                    <table class="min-w-full divide-y divide-gray-700 card-bg rounded-2xl overflow-hidden">
+                        <thead>
+                            <tr class="bg-gray-800 text-white text-left text-sm font-bold uppercase tracking-wider">
+                                <th class="px-4 py-4 w-1/5 neon-text">${getText('levelHeader')}</th>
+                                <th class="px-4 py-4 w-1/4 bg-mould-accent/40">${getText('mouldHeader')}</th>
+                                <th class="px-4 py-4 w-1/4 bg-part-accent/40">${getText('partHeader')}</th>
+                                <th class="px-4 py-4 w-1/5 bg-pricing-accent/40">${getText('pricingHeader')}</th>
+                                <th class="px-3 py-4 w-[10%] text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-700">
+                            ${tableBody}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            document.getElementById('table-view').innerHTML = tableHTML;
+        }
+
+        /**
+         * 渲染卡片視圖 (行動裝置)
+         */
+        function renderCardView() {
+            const data = appState.data;
+            const cardHTML = data.map((item, index) => `
+                <div class="card-bg p-5 rounded-xl border border-neon-cyan/30">
+                    <h3 class="flex items-center text-lg font-bold neon-text mb-4 pb-3 border-b border-gray-700">
+                        <span class="w-5 h-5 mr-3 text-neon-cyan">${Icon.Layers}</span>
+                        ${item.level}
+                    </h3>
+                    
+                    <div class="space-y-4 text-sm">
+                        <!-- 模具加工廠卡片 -->
+                        <div class="p-3 rounded-lg border-l-4 border-mould-accent bg-mould-accent/10">
+                            <p class="font-semibold text-mould-accent mb-1">${getText('mouldHeader')}</p>
+                            <p class="text-gray-300">${item.mouldPlant}</p>
+                        </div>
+
+                        <!-- 零件加工廠卡片 -->
+                        <div class="p-3 rounded-lg border-l-4 border-part-accent bg-part-accent/10">
+                            <p class="font-semibold text-part-accent mb-1">${getText('partHeader')}</p>
+                            <p class="text-gray-300">${item.partPlant}</p>
+                        </div>
+                        
+                        <!-- 收費模式卡片 -->
+                        <div class="p-3 rounded-lg border-l-4 border-pricing-accent bg-pricing-accent/10">
+                            <p class="font-semibold text-pricing-accent mb-1">${getText('pricingHeader')}</p>
+                            <p class="text-gray-300">${item.pricingContext}</p>
+                        </div>
+                    </div>
+
+                    <!-- Q&A 按鈕 -->
+                    <button onclick="window.app.openModal(${index})" class="mt-4 w-full px-4 py-2 text-sm font-semibold rounded-lg bg-neon-cyan text-gray-900 qa-button hover:shadow-neon-cyan/80 flex items-center justify-center">
+                        ${Icon.QA}
+                        <span class="ml-2">${getText('qaButton')}</span>
+                    </button>
+                </div>
+            `).join('');
+
+            document.getElementById('card-view').innerHTML = cardHTML;
+        }
+
+        // 渲染主應用程式 (更新所有 UI 文本)
+        function renderApp() {
+            document.getElementById('intro-text').innerHTML = `
+                <h2 class="text-2xl font-bold neon-text mb-2">${getText('title')}</h2>
+                <p class="text-gray-400">${getText('intro')}</p>
+            `;
+            document.getElementById('recom-title').innerHTML = `<span role="img" aria-label="lightbulb" class="mr-3 text-neon-green">💡</span>${getText('recomTitle')}`;
+            document.getElementById('recom-desc').textContent = getText('recomDesc');
+            document.getElementById('recom-submit').textContent = getText('recomSubmit');
+            document.getElementById('recom-resp-title').textContent = getText('recomRespTitle');
+            document.getElementById('recom-resp-text').textContent = getText('recomRespInitial');
+            document.getElementById('qa-submit').textContent = getText('qaSubmit');
+
+            renderTableView();
+            renderCardView();
+        }
+
+        // --- 6. 互動與初始化 ---
+
+        function setupInteractions() {
+            // 主題切換事件
+            document.getElementById('theme-toggle').addEventListener('click', () => {
+                const newTheme = appState.theme === 'light' ? 'dark' : 'light';
+                setTheme(newTheme);
+            });
+
+            // 語言切換事件
+            document.getElementById('lang-select').addEventListener('change', (e) => {
+                setLanguage(e.target.value);
+            });
+            
+            // Q&A 提交事件
+            document.getElementById('qa-submit').addEventListener('click', handleQASubmit);
+            
+            // 推薦模式提交事件
+            document.getElementById('recom-submit').addEventListener('click', handleRecommendationSubmit);
+        }
+
+        // 模態框控制
+        window.app = {
+            openModal: function(index) {
+                const modal = document.getElementById('qa-modal');
+                const title = document.getElementById('qa-title');
+                const levelContext = document.getElementById('qa-context-level');
+                const contextText = document.getElementById('qa-context-text');
+                const submitButton = document.getElementById('qa-submit');
+                const responseContainer = document.getElementById('qa-response-text');
+                const item = appState.data[index];
+
+                // 確保語言文本正確
+                title.textContent = `${getText('qaTitle')}：${item.level}`; // 使用新的函式名
+                levelContext.textContent = `${getText('levelHeader')}: ${item.level}`; // 使用新的函式名
+                contextText.textContent = `${getText('mouldHeader')}: ${item.mouldPlant} | ${getText('partHeader')}: ${item.partPlant}`; // 使用新的函式名
+                
+                submitButton.dataset.index = index;
+                submitButton.textContent = getText('qaSubmit'); // 使用新的函式名
+                responseContainer.textContent = getText('qaInitial'); // 使用新的函式名
+                document.getElementById('qa-input').value = '';
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+            closeModal: function() {
+                const modal = document.getElementById('qa-modal');
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            },
+            // *** 新增: 處理點擊背景關閉模態框的邏輯 ***
+            handleModalClick: function(event) {
+                const modal = document.getElementById('qa-modal');
+                // 檢查點擊目標是否是模態框容器本身，而不是內部的內容卡片
+                if (event.target === modal) {
+                    window.app.closeModal();
+                }
+            }
+        };
+
+
+        // 應用程式初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. 設置主題 (從 localStorage 恢復或使用預設)
+            setTheme(appState.theme);
+
+            // 2. 設置語言 (從 localStorage 恢復或使用預設，並觸發首次渲染)
+            // 這是關鍵：必須先設定好 appState.data，再呼叫 renderApp
+            appState.data = getText('data'); // 使用新的函式名
+            setLanguage(appState.lang); // setLanguage 會呼叫 renderApp
+            
+            // 3. 綁定所有互動事件
+            setupInteractions();
+        });
+
+    </script>
+</body>
+</html>
